@@ -1,33 +1,41 @@
-<!-- Lowers known-benign Windows endpoint alerts. They stay logged and searchable.
+<!-- Lowers or drops known-benign Windows endpoint alerts.
+     Level 3 or 4: the event is still stored as a low alert and stays searchable.
+     Level 0: the event is dropped and no alert is stored. Each level 0 rule is
+     matched as narrowly as the event allows.
+     The live server splits these into three groups for tagging. They share one
+     group here so the file parses as XML. Device names are examples.
      Reasoning and trade-offs: writeups/02-wazuh-alert-tuning.md -->
 <group name="local,windows,tuning,">
 
+  <!-- Lowered: still logged as low alerts -->
+
   <rule id="100040" level="3">
     <if_sid>92058</if_sid>
-    <description>Windows Application Compatibility Database activity (lowered from 92058)</description>
+    <description>Windows App Compatibility DB launched (lowered from 92058)</description>
   </rule>
 
   <rule id="100041" level="4">
     <if_sid>61634</if_sid>
-    <description>Sysmon: taskhost.exe (lowered from 61634)</description>
+    <description>Sysmon taskhost.exe (lowered from 61634)</description>
   </rule>
 
   <rule id="100042" level="4">
     <if_sid>61638</if_sid>
-    <description>Sysmon: dllhost.exe (lowered from 61638)</description>
+    <description>Sysmon dllhost.exe (lowered from 61638)</description>
   </rule>
 
-  <!-- PyInstaller unpacks its DLLs into Temp\_MEI followed by digits -->
+  <!-- PyInstaller unpacks its DLLs into a Temp\_MEI folder followed by digits.
+       [\\]+ matches one or more backslashes, so it works on escaped paths too. -->
   <rule id="100050" level="3">
     <if_sid>92213</if_sid>
-    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\AppData\\Local\\Temp\\_MEI\d+\\.*\.dll$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[\\]+Temp[\\]+_MEI\d+[\\]+.*\.dll$</field>
     <description>PyInstaller DLL unpacked in Temp (lowered from 92213)</description>
   </rule>
 
   <!-- Add other approved installers to the pattern -->
   <rule id="100051" level="3">
     <if_sid>92213</if_sid>
-    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Temp\\GrammarlyInstaller.*\.exe$</field>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)[\\]+Temp[\\]+.*GrammarlyInstaller.*\.exe$</field>
     <description>Approved installer in Temp (lowered from 92213)</description>
   </rule>
 
@@ -36,6 +44,131 @@
     <if_sid>92213</if_sid>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)__PSScriptPolicyTest_.*\.ps1$</field>
     <description>PowerShell script policy test file (lowered from 92213)</description>
+  </rule>
+
+  <rule id="100065" level="3">
+    <if_sid>61618</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)^C:\\Windows\\System32\\svchost\.exe$</field>
+    <field name="win.eventdata.parentProcessGuid" type="pcre2">^\{0{8}-0{4}-0{4}-0{4}-0{12}\}$</field>
+    <description>Sysmon svchost at boot with unresolved parent (lowered from 61618)</description>
+  </rule>
+
+  <rule id="100071" level="3">
+    <if_sid>60227</if_sid>
+    <field name="win.eventdata.deviceDescription" type="pcre2">^(Bluetooth LE Generic Attribute Service|Device Information Service)$</field>
+    <description>Bluetooth LE service enumerated (lowered from 60227)</description>
+  </rule>
+
+  <!-- Dropped: level 0, no alert stored -->
+
+  <!-- VSS idle-timeout shutdown. The event carries only a binary blob, so no field match is possible. -->
+  <rule id="100055" level="0">
+    <if_sid>60702</if_sid>
+    <description>VSS service idle timeout shutdown (dropped from 60702)</description>
+  </rule>
+
+  <rule id="100056" level="0">
+    <if_sid>60682</if_sid>
+    <field name="data.win.system.providerName">Universal Print</field>
+    <description>Universal Print auth token errors on wake and resume (dropped from 60682)</description>
+  </rule>
+
+  <rule id="100057" level="0">
+    <if_sid>92200</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)GrammarlyInstaller\.exe$</field>
+    <description>Grammarly auto-updater DLL drop in Temp (dropped from 92200)</description>
+  </rule>
+
+  <rule id="100058" level="0">
+    <if_sid>92307</if_sid>
+    <field name="win.eventdata.targetObject" type="pcre2">(?i)WireGuardTunnel</field>
+    <description>WireGuard tunnel service registry write (dropped from 92307)</description>
+  </rule>
+
+  <rule id="100059" level="0">
+    <if_sid>60227</if_sid>
+    <field name="win.eventdata.deviceDescription" type="pcre2">(?i)(DELL U3818DW|AMD High Definition|Headset Hands-Free HF Audio)</field>
+    <description>Known monitor or headset audio endpoint connected (dropped from 60227)</description>
+  </rule>
+
+  <!-- Windows internal registry churn. Firewall rules and Defender policy are deliberately not included. -->
+  <rule id="100060" level="0">
+    <if_sid>594,750,752</if_sid>
+    <field name="file" type="pcre2">(?i)(CurrentControlSet.{0,4}Services.{0,4}(bam|VSS.{0,4}Diag|W32Time|DsmSvc|Tcpip.{0,4}Parameters.{0,4}Interfaces|SharedAccess.{0,4}Epoch)|Software.{0,4}Classes.{0,4}Protocols)</field>
+    <description>Windows internal registry state churn (dropped from 594, 750, 752)</description>
+  </rule>
+
+  <!-- PowerShell script policy probe files. 100052 covers the 92213 variant. -->
+  <rule id="100061" level="0">
+    <if_sid>92205</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)(__PSScriptPolicyTest_|[\\]+SystemTemp[\\]+[a-z0-9]{8}[\\]+[a-z0-9]{8}\.(dll|cmdline)$)</field>
+    <description>PowerShell script policy test file in SystemTemp (dropped from 92205)</description>
+  </rule>
+
+  <rule id="100062" level="0">
+    <if_sid>60227</if_sid>
+    <field name="win.eventdata.deviceDescription" type="pcre2">(?i)DIRECT-.*-HP OfficeJet</field>
+    <description>Printer Wi-Fi Direct endpoint re-enumerated (dropped from 60227)</description>
+  </rule>
+
+  <!-- Windows Update writing servicing metadata, which trips the DLL search order hijack rule -->
+  <rule id="100064" level="0">
+    <if_sid>92219</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)([\\]+SoftwareDistribution[\\]+Download[\\]+.*Metadata[\\]+.*\.dll$|[\\]+SystemTemp[\\]+.*ssshim\.dll$)</field>
+    <description>Windows Update servicing metadata DLL drops (dropped from 92219)</description>
+  </rule>
+
+  <!-- Wazuh's own CIS benchmark checks (SCA) after hardening -->
+  <rule id="100066" level="0">
+    <if_sid>92066</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\SysWOW64\\WindowsPowerShell\\v1\.0\\powershell\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)SecEdit\.exe"?\s+/export\s+/cfg\s+C:\\WINDOWS\\TEMP\\secpol\.cfg$</field>
+    <description>Wazuh SCA secedit policy export (dropped from 92066)</description>
+  </rule>
+
+  <rule id="100067" level="0">
+    <if_sid>92021,92031</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)^C:\\Program Files \(x86\)\\ossec-agent\\wazuh-agent\.exe$</field>
+    <description>Wazuh agent SCA child process (dropped from 92021, 92031)</description>
+  </rule>
+
+  <rule id="100068" level="0">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.parentProcessName" type="pcre2">(?i)^C:\\Program Files \(x86\)\\ossec-agent\\wazuh-agent\.exe$</field>
+    <description>Process created by the Wazuh agent (dropped from 67027)</description>
+  </rule>
+
+  <rule id="100069" level="0">
+    <if_sid>92217</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)^C:\\Windows\\SoftwareDistribution\\Download\\</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(DellUpdateSupportAssistPlugin|msiexec|wuaucltcore|GamingServices)\.exe$</field>
+    <description>Windows Update or Dell SupportAssist staging drop (dropped from 92217)</description>
+  </rule>
+
+  <rule id="100070" level="0">
+    <if_sid>60602</if_sid>
+    <field name="win.system.providerName" type="pcre2">^Universal Print$</field>
+    <field name="win.system.message" type="pcre2">Failed to get auth header with 0x8086000c</field>
+    <description>Universal Print auth header errors (dropped from 60602)</description>
+  </rule>
+
+  <rule id="100072" level="0">
+    <if_sid>60602</if_sid>
+    <field name="win.system.providerName" type="pcre2">^Universal Print$</field>
+    <field name="win.system.message" type="pcre2">User Interaction Required while trying to get a token silently\. ErrorCode: 0xcaa20003</field>
+    <description>Universal Print silent token sign-in errors (dropped from 60602)</description>
+  </rule>
+
+  <rule id="100073" level="0">
+    <if_sid>60227</if_sid>
+    <field name="win.eventdata.deviceDescription" type="pcre2">^(HDHomeRun DMS [0-9A-F]{8}|hp[0-9a-f]{6} \(HP OfficeJet Pro 6960\)|HP OfficeJet Pro 6960( PCL-3)?)$</field>
+    <description>Known TV tuner or printer re-enumerated (dropped from 60227)</description>
+  </rule>
+
+  <rule id="100074" level="0">
+    <if_sid>60227</if_sid>
+    <field name="win.eventdata.vendorIds" type="pcre2">HPOfficeJet_Pro_6960</field>
+    <description>Printer WSD re-enumerated (dropped from 60227)</description>
   </rule>
 
 </group>

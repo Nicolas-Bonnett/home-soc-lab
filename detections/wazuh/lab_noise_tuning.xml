@@ -1,0 +1,63 @@
+<!-- Lowers or drops known-benign Linux, network and scanner alerts.
+     The live server keeps 100063, 100075 and 100082-100086 in separate groups.
+     They share one group here so the file parses as XML.
+     Addresses are examples: 10.10.10.40 is the vulnerability scanner and
+     10.10.20.10 is a workstation running a consumer VPN client. -->
+<group name="local,lab_noise,">
+
+  <!-- SELinux AVC denials from routine system binaries only. Denials from any
+       other binary still alert at the original level. The hex string is the
+       encoded form of /usr/libexec/nm-dispatcher, as auditd logs it. -->
+  <rule id="100063" level="0">
+    <if_sid>80730</if_sid>
+    <field name="audit.exe" type="pcre2">(?i)(/usr/bin/mandb|/usr/bin/bash|/usr/libexec/nm-dispatcher|/usr/sbin/apparmor_parser|/usr/lib/cargo/bin/coreutils/who)|2F7573722F6C6962657865632F6E6D2D64697370617463686572</field>
+    <description>Benign SELinux AVC denials from routine system binaries (dropped from 80730)</description>
+  </rule>
+
+  <!-- A VPN client probing its own servers on port 81, confirmed with Velociraptor.
+       Only this signature, source and port are dropped. -->
+  <rule id="100075" level="0">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">^ET DROP Spamhaus DROP Listed Traffic Inbound group \d+$</field>
+    <field name="flow.src_ip" type="pcre2">^10\.10\.20\.10$</field>
+    <field name="flow.dest_port" type="pcre2">^81$</field>
+    <description>VPN client server probes from a workstation, port 81 (dropped from 86601)</description>
+  </rule>
+
+  <!-- The weekly vulnerability scanner triggers login and brute force rules.
+       Only its own address is lowered. Trade-off: a compromised scanner could
+       do the same without a high alert, and its 5763 hits no longer trigger
+       the firewall-drop active response. -->
+  <rule id="100082" level="3">
+    <if_sid>5551</if_sid>
+    <srcip>10.10.10.40</srcip>
+    <description>PAM multiple failed logins from the vulnerability scanner (lowered from 5551)</description>
+  </rule>
+
+  <rule id="100083" level="3">
+    <if_sid>5712</if_sid>
+    <srcip>10.10.10.40</srcip>
+    <description>sshd brute force from the vulnerability scanner (lowered from 5712)</description>
+  </rule>
+
+  <rule id="100084" level="3">
+    <if_sid>5763</if_sid>
+    <srcip>10.10.10.40</srcip>
+    <description>sshd brute force from the vulnerability scanner (lowered from 5763)</description>
+  </rule>
+
+  <rule id="100085" level="3">
+    <if_sid>100301</if_sid>
+    <srcip>10.10.10.40</srcip>
+    <description>Container firewall drops from the vulnerability scanner (lowered from 100301)</description>
+  </rule>
+
+  <!-- Docker creates veth interfaces in promiscuous mode on every container start.
+       Physical interfaces, such as the sensor's capture bond, still alert at level 10. -->
+  <rule id="100086" level="3">
+    <if_sid>80710</if_sid>
+    <field name="audit.dev" type="pcre2">^veth</field>
+    <description>Docker veth interface in promiscuous mode (lowered from 80710)</description>
+  </rule>
+
+</group>
