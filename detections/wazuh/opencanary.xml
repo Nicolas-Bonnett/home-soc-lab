@@ -8,7 +8,8 @@
     <description>OpenCanary $(node_id): status message</description>
   </rule>
 
-  <rule id="100077" level="10">
+  <!-- Level 12 so any touch reaches the phone. Nothing legitimate should connect. -->
+  <rule id="100077" level="12">
     <if_sid>100076</if_sid>
     <field name="src_host" type="pcre2">\S</field>
     <description>Honeypot $(node_id) touched by $(src_host) on port $(dst_port)</description>
