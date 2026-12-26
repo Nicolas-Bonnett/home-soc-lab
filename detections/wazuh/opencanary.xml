@@ -1,0 +1,31 @@
+<!-- Alerts on OpenCanary honeypot events sent to Wazuh as JSON over syslog.
+     Design and trade-offs: writeups/03-vlan-honeypots.md -->
+<group name="opencanary,honeypot,">
+
+  <rule id="100076" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="node_id" type="pcre2">^canary-</field>
+    <description>OpenCanary $(node_id): status message</description>
+  </rule>
+
+  <rule id="100077" level="10">
+    <if_sid>100076</if_sid>
+    <field name="src_host" type="pcre2">\S</field>
+    <description>Honeypot $(node_id) touched by $(src_host) on port $(dst_port)</description>
+  </rule>
+
+  <!-- FTP, HTTP, SSH and Telnet login attempts -->
+  <rule id="100078" level="12">
+    <if_sid>100077</if_sid>
+    <field name="logtype" type="pcre2">^(2000|3001|4002|6001)$</field>
+    <description>Honeypot $(node_id): login attempt from $(src_host) on port $(dst_port)</description>
+  </rule>
+
+  <!-- Example address: the vulnerability scanner -->
+  <rule id="100079" level="3">
+    <if_sid>100077,100078</if_sid>
+    <field name="src_host" type="pcre2">^10\.10\.10\.40$</field>
+    <description>Honeypot $(node_id): vulnerability scanner</description>
+  </rule>
+
+</group>

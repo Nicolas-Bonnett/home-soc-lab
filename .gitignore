@@ -1,0 +1,12 @@
+.private-terms
+.env
+*.env
+*.pem
+*.key
+*.pfx
+*.p12
+*.kdbx
+*.bak
+*.bak.*
+*.log
+__pycache__/

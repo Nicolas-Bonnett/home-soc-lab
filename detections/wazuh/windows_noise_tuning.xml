@@ -1,0 +1,41 @@
+<!-- Lowers known-benign Windows endpoint alerts. They stay logged and searchable.
+     Reasoning and trade-offs: writeups/02-wazuh-alert-tuning.md -->
+<group name="local,windows,tuning,">
+
+  <rule id="100040" level="3">
+    <if_sid>92058</if_sid>
+    <description>Windows Application Compatibility Database activity (lowered from 92058)</description>
+  </rule>
+
+  <rule id="100041" level="4">
+    <if_sid>61634</if_sid>
+    <description>Sysmon: taskhost.exe (lowered from 61634)</description>
+  </rule>
+
+  <rule id="100042" level="4">
+    <if_sid>61638</if_sid>
+    <description>Sysmon: dllhost.exe (lowered from 61638)</description>
+  </rule>
+
+  <!-- PyInstaller unpacks its DLLs into Temp\_MEI followed by digits -->
+  <rule id="100050" level="3">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\AppData\\Local\\Temp\\_MEI\d+\\.*\.dll$</field>
+    <description>PyInstaller DLL unpacked in Temp (lowered from 92213)</description>
+  </rule>
+
+  <!-- Add other approved installers to the pattern -->
+  <rule id="100051" level="3">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\Temp\\GrammarlyInstaller.*\.exe$</field>
+    <description>Approved installer in Temp (lowered from 92213)</description>
+  </rule>
+
+  <!-- PowerShell writes this file itself to test script policy -->
+  <rule id="100052" level="3">
+    <if_sid>92213</if_sid>
+    <field name="win.eventdata.targetFilename" type="pcre2">(?i)__PSScriptPolicyTest_.*\.ps1$</field>
+    <description>PowerShell script policy test file (lowered from 92213)</description>
+  </rule>
+
+</group>
