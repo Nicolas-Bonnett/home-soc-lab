@@ -1,0 +1,11 @@
+<!-- Page on SSH brute force. Addresses are examples. -->
+<group name="attack,authentication_failures,">
+  <!-- 5712 is Wazuh's built-in SSH brute force rule. Raising it to level 12 sends it
+       to my phone. The vulnerability scanner trips it weekly, so it is excluded.
+       The Kali VM is left in scope on purpose so drills test the paging. -->
+  <rule id="100090" level="12">
+    <if_sid>5712</if_sid>
+    <srcip negate="yes">10.10.10.40</srcip>
+    <description>SSH brute force from an unexpected host - paged to phone</description>
+  </rule>
+</group>

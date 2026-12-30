@@ -9,6 +9,7 @@ A segmented home network with a self-hosted security operations stack. I use it 
 |[The IDS that was running but blind](writeups/01-blind-suricata-sensor.md)|Troubleshooting a silent sensor failure from its counters|
 |[Cutting Wazuh alert noise without losing coverage](writeups/02-wazuh-alert-tuning.md)|Alert triage, custom rules, and the trade-offs of suppression|
 |[A honeypot on every VLAN](writeups/03-vlan-honeypots.md)|Low-noise detection of lateral movement|
+|[Attacking my own network to find what my SIEM missed](writeups/04-attack-and-detect-drill.md)|Purple-team testing, closing detection gaps, end-to-end alert verification|
 
 ## The environment
 

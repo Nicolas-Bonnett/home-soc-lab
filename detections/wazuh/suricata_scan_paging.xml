@@ -1,0 +1,31 @@
+<!-- Page on Suricata scan detections that come from inside the network.
+     Works for any Suricata feed that decodes through Wazuh rule 86601
+     (Security Onion and OPNsense here). Addresses are examples. -->
+<group name="suricata,network_scan,">
+  <!-- Every internal scan alert is stored at level 10.
+       The lookahead excludes the vulnerability scanner (10.10.10.40), so its weekly
+       scan stays at 86601 level 3 and can't start the quiet window below.
+       Internet scanners also stay at 86601 level 3.
+       No catch-all rule here on purpose: a bare if_sid 86601 sibling won every
+       match in testing and would have hidden all other IDS alerts. -->
+  <rule id="100093" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature" type="pcre2">^(ET|GPL) SCAN</field>
+    <field name="src_ip" type="pcre2">^10\.10\.(?!10\.40$)</field>
+    <description>Internal network scan detected by Suricata: $(alert.signature) from $(src_ip)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+
+  <!-- The first one pages (level 12), then ignore="300" mutes this rule for 5 minutes.
+       A muted rule falls back to its parent, so repeats are still stored at level 10.
+       This has to be a child: a muted rule does not fall through to a sibling. -->
+  <rule id="100091" level="12" ignore="300">
+    <if_sid>100093</if_sid>
+    <description>Internal network scan detected by Suricata: $(alert.signature) from $(src_ip) (paged; repeats quiet 5 min)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+  </rule>
+</group>
