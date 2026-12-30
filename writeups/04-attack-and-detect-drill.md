@@ -57,10 +57,10 @@ I also moved the scanner exclusion into the parent's address match, using a rege
 ## What I gave up, and what's still open
 
 - **One quiet window for everything.** The five-minute mute covers the whole rule, not each scanning host. A second scanner starting inside that window is stored at level 10 but doesn't page.
-- **Three alerts didn't arrive in round 2.** Wazuh raised 10 and my phone showed 7. With one page per scan this matters less, but I haven't traced where the three were merged or dropped.
+- **Why round 2 showed 7 notifications for 10 alerts.** Nothing was lost. My Home Assistant automation folds repeats of the same alert from the same machine into one notification with a count. Three signatures had fired twice, so 10 alerts became 7 notifications.
 - **Signature-based.** A slow or fragmented scan may stay under Suricata's thresholds. The honeypots on every VLAN are the backstop for that.
 - **The scanner is trusted.** Its scans and SSH failures never page. If it were compromised, it could probe without a high alert.
-- **SSH paging is only lab-tested.** The brute force rule has passed `wazuh-logtest` but hasn't had a live re-run yet.
+- **SSH paging, live re-run.** Twelve invalid-user logins from Kali fired the brute force rule at level 12. The same drill also tripped an unrelated guardrail rule with a misleading description, which is next on my list.
 
 ## What I took from it
 
